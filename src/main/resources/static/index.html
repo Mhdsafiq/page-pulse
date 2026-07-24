@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Pulse | Audit URLs</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #212529;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --primary-color: #4361ee;
+            --primary-hover: #3a56d4;
+            --error-color: #e63946;
+            --success-color: #2a9d8f;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #f8f9fa;
+            --card-bg: #1e1e1e;
+            --border-color: #333333;
+            --primary-color: #4361ee;
+            --primary-hover: #5c7cfa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #4361ee, #4cc9f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 2rem;
+            right: 2rem;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            display: flex;
+            width: 100%;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        input {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border: 1px solid var(--border-color);
+            border-right: none;
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+        }
+
+        button.audit-btn {
+            padding: 1rem 2rem;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button.audit-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        button.audit-btn:disabled {
+            background: #a0a0a0;
+            cursor: not-allowed;
+        }
+
+        .result-card, .error-card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .error-card {
+            border-left: 5px solid var(--error-color);
+        }
+
+        .error-card h3 {
+            color: var(--error-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .data-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .data-label {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 0.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge.success { background: rgba(42, 157, 143, 0.2); color: var(--success-color); }
+        .badge.error { background: rgba(230, 57, 70, 0.2); color: var(--error-color); }
+        .badge.neutral { background: rgba(67, 97, 238, 0.2); color: var(--primary-color); }
+
+        .headers-section {
+            margin-top: 2rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+        }
+
+        .headers-section h4 {
+            margin-bottom: 1rem;
+        }
+
+        pre {
+            background: rgba(0,0,0,0.05);
+            padding: 1rem;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.9rem;
+        }
+
+        [data-theme="dark"] pre {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .loader {
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: 5px solid var(--border-color);
+            border-bottom-color: var(--primary-color);
+            border-radius: 50%;
+            animation: rotation 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 600px) {
+            .input-group {
+                flex-direction: column;
+            }
+            input {
+                border-right: 1px solid var(--border-color);
+                border-bottom: none;
+                border-radius: 8px 8px 0 0;
+            }
+            button.audit-btn {
+                border-radius: 0 0 8px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">Toggle Theme</button>
+    
+    <header>
+        <h1>Page Pulse</h1>
+        <p>Audit any public URL and get useful website information instantly.</p>
+    </header>
+
+    <main>
+        <div class="input-group">
+            <input type="url" id="urlInput" placeholder="Enter URL (e.g. https://openai.com)" required>
+            <button class="audit-btn" id="auditBtn" onclick="performAudit()">Audit</button>
+        </div>
+
+        <div class="loader" id="loader"></div>
+
+        <div class="error-card" id="errorCard">
+            <h3 id="errorTitle">Error</h3>
+            <p id="errorMessage"></p>
+        </div>
+
+        <div class="result-card" id="resultCard">
+            <div class="data-grid">
+                <div class="data-item">
+                    <span class="data-label">Title</span>
+                    <span class="data-value" id="resTitle"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Status Code</span>
+                    <span class="data-value" id="resStatus"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Response Time</span>
+                    <span class="data-value" id="resTime"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">HTTPS</span>
+                    <span class="data-value" id="resHttps"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Content Type</span>
+                    <span class="data-value" id="resContentType"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Page Size</span>
+                    <span class="data-value" id="resSize"></span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Cached</span>
+                    <span class="data-value" id="resCached"></span>
+                </div>
+            </div>
+
+            <div class="headers-section">
+                <h4>Response Headers</h4>
+                <pre><code id="resHeaders"></code></pre>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Built for <a href="https://digitalheroesco.com" target="_blank" rel="noopener noreferrer">Digital Heroes</a> Training Task
+    </footer>
+
+    <script>
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+        }
+
+        async function performAudit() {
+            const urlInput = document.getElementById('urlInput').value.trim();
+            if (!urlInput) return;
+
+            // UI state
+            document.getElementById('auditBtn').disabled = true;
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('errorCard').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/v1/audit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: urlInput })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    showResult(data.data);
+                } else {
+                    showError(data.error || 'ERROR', data.message || 'An unexpected error occurred.');
+                }
+            } catch (err) {
+                showError('NETWORK_ERROR', 'Failed to connect to the server.');
+            } finally {
+                document.getElementById('auditBtn').disabled = false;
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        function showResult(data) {
+            document.getElementById('resTitle').textContent = data.title || 'N/A';
+            
+            const statusEl = document.getElementById('resStatus');
+            statusEl.textContent = data.statusCode;
+            statusEl.className = 'data-value badge ' + (data.statusCode >= 200 && data.statusCode < 300 ? 'success' : 'error');
+            
+            document.getElementById('resTime').textContent = data.responseTime + ' ms';
+            
+            const httpsEl = document.getElementById('resHttps');
+            httpsEl.textContent = data.https ? 'Yes' : 'No';
+            httpsEl.className = 'data-value badge ' + (data.https ? 'success' : 'error');
+
+            document.getElementById('resContentType').textContent = data.contentType;
+            document.getElementById('resSize').textContent = data.pageSize;
+            
+            const cachedEl = document.getElementById('resCached');
+            cachedEl.textContent = data.cached ? 'Yes' : 'No';
+            cachedEl.className = 'data-value badge ' + (data.cached ? 'neutral' : '');
+
+            document.getElementById('resHeaders').textContent = JSON.stringify(data.headers, null, 2);
+
+            document.getElementById('resultCard').style.display = 'block';
+        }
+
+        function showError(title, message) {
+            document.getElementById('errorTitle').textContent = title;
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorCard').style.display = 'block';
+        }
+
+        // Allow pressing enter to submit
+        document.getElementById('urlInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                performAudit();
+            }
+        });
+    </script>
+</body>
+</html>

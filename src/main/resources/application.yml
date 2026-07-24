@@ -1,0 +1,32 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: page-pulse
+  cache:
+    type: caffeine
+    caffeine:
+      spec: expireAfterWrite=${CACHE_TTL:300}s,maximumSize=1000
+
+cache:
+  ttl: ${CACHE_TTL:300}
+
+rate-limit:
+  capacity: ${RATE_LIMIT:100}
+
+http:
+  client:
+    timeout: ${REQUEST_TIMEOUT:5000}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
